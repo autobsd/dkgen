@@ -59,6 +59,9 @@ const char *dkgen_strerror(dkgen_result res);
  *   salt_len    - length of salt in bytes
  *   pepper      - pepper byte string
  *   pepper_len  - length of pepper in bytes
+ *   ad          - optional associated data byte string for domain
+ *                 separation (may be NULL if ad_len is 0)
+ *   ad_len      - length of associated data in bytes
  *   priv_out    - output buffer for the private key (or KDF output for
  *                 the Argon2id selectors)
  *   priv_len    - in: capacity of priv_out in bytes;
@@ -87,10 +90,11 @@ const char *dkgen_strerror(dkgen_result res);
 dkgen_result dkgen_derive(
     dkgen_algo  algo,
     const uint8_t *passphrase, size_t passphrase_len,
-    const uint8_t *salt,     size_t salt_len,
-    const uint8_t *pepper,   size_t pepper_len,
-    uint8_t       *priv_out, size_t *priv_len,
-    uint8_t       *pub_out,  size_t *pub_len);
+    const uint8_t *salt,       size_t salt_len,
+    const uint8_t *pepper,     size_t pepper_len,
+    const uint8_t *ad,         size_t ad_len,
+    uint8_t       *priv_out,   size_t *priv_len,
+    uint8_t       *pub_out,    size_t *pub_len);
 
 #ifdef __cplusplus
 }

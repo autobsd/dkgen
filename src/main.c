@@ -39,7 +39,8 @@ int main(void) {
     char passphrase[MAX_LINE_LEN] = {0};
     char salt[MAX_LINE_LEN]       = {0};
     char pepper[MAX_LINE_LEN]     = {0};
-    int has_algo = 0, has_pass = 0, has_salt = 0, has_pepper = 0, ok = 0;
+    char ad[MAX_LINE_LEN]         = {0};
+    int has_algo = 0, has_pass = 0, has_salt = 0, has_pepper = 0, has_ad = 0, ok = 0;
     BIO *payload = NULL;
 
     while (fgets(line, sizeof(line), stdin)) {
@@ -74,6 +75,10 @@ int main(void) {
             if (has_pepper) { fail("Duplicate PEPPER field"); goto cleanup; }
             snprintf(pepper, sizeof(pepper), "%s", line + 7);
             has_pepper = 1;
+        } else if (strncmp(line, "ASSOCIATED_DATA:", 16) == 0) {
+            if (has_ad) { fail("Duplicate ASSOCIATED_DATA field"); goto cleanup; }
+            snprintf(ad, sizeof(ad), "%s", line + 16);
+            has_ad = 1;
         } else {
             fail("Unknown line in input");
             goto cleanup;
@@ -95,13 +100,15 @@ int main(void) {
     size_t  priv_len = sizeof(priv_out);
     size_t  pub_len  = sizeof(pub_out);
 
-    /* Passphrase and salt are text; pepper is optional. */
+    /* Passphrase and salt are text; pepper and associated data are optional. */
     dkgen_result res = dkgen_derive(
         algo,
         (const uint8_t *)passphrase, strlen(passphrase),
         (const uint8_t *)salt,       strlen(salt),
         has_pepper ? (const uint8_t *)pepper : NULL,
         has_pepper ? strlen(pepper) : 0,
+	has_ad && ad[0] != '\0' ? (const uint8_t *)ad : NULL,
+        has_ad ? strlen(ad) : 0,
         priv_out, &priv_len,
         pub_out,  &pub_len);
 
@@ -137,6 +144,7 @@ cleanup:
     OPENSSL_cleanse(passphrase, sizeof(passphrase));
     OPENSSL_cleanse(salt, sizeof(salt));
     OPENSSL_cleanse(pepper, sizeof(pepper));
+    OPENSSL_cleanse(ad, sizeof(ad));
     OPENSSL_cleanse(priv_out, sizeof(priv_out));
     OPENSSL_cleanse(pub_out, sizeof(pub_out));
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

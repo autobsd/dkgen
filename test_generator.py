@@ -17,6 +17,7 @@ BINARY_PATH = os.environ.get("DKGEN_BIN", "bin/dkgen")
 PASSPHRASE_TEXT = "correct-horse-battery-staple"
 SALT_TEXT = "random-salt-value-1234"
 PEPPER_TEXT = "optional-pepper-secret"
+AD_TEXT = "associated-data-context"
 
 # OpenSSL Argon2id (t=3, m=65536 KiB, p=4) + Ed25519 / P-256 reference vectors
 # for PASSPHRASE="correct-horse-battery-staple", SALT="random-salt-value-1234"
@@ -42,6 +43,14 @@ VECTORS = {
     "ED25519_PEPPER": {
         "priv": "c0f6f6bee1a134351ec4ba2187cf8fbf491e00b69cae817d8732d05c2bf989bd",
         "pub": "d566fe8a7a262ae762e0638d2629886a9f8735b3e422704ea1743559e2d4c43d",
+    },
+    "ED25519_AD": {
+        "priv": "9c6501da7d73e33990619418fc12e226afd1f45a7dde837481b07aee03857b71",
+        "pub": "99c32cf61488fd60ba8ad8323b916f84b26ea4dd6b5ca5ee8d208d37950ebe04",
+    },
+    "ED25519_PEPPER_AD": {
+        "priv": "8f014e54df989346ce6345616039398a5aa66131d9e76faf0adcde4eee663d49",
+        "pub": "14eb26747430f874290bba69317afc9cc4d5a960cd8833b9bd5a03185770e245",
     },
 }
 
@@ -349,6 +358,88 @@ class TestKeyGenerator(unittest.TestCase):
         self.assertIn("ERROR:ALGO value too long", stderr)
         self.assertEqual(stdout, "")
 
+    def test_ed25519_with_associated_data_exact_output(self):
+        """Validates exact cryptographic output when optional ASSOCIATED_DATA is provided."""
+        valid_input = (
+            "ALGO:ED25519\n"
+            f"PASSPHRASE:{PASSPHRASE_TEXT}\n"
+            f"SALT:{SALT_TEXT}\n"
+            f"ASSOCIATED_DATA:{AD_TEXT}\n"
+        )
+        expected_output = (
+            "PRIVATE_KEY:\n"
+            f"{VECTORS['ED25519_AD']['priv']}\n"
+            "PUBLIC_KEY:\n"
+            f"{VECTORS['ED25519_AD']['pub']}\n"
+            "STATUS:SUCCESS\n"
+        )
+
+        code, stdout, stderr = self.run_binary(valid_input)
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, expected_output)
+        self.assertEqual(stderr, "")
+
+        if HAS_CRYPTOGRAPHY:
+            sk = ed25519.Ed25519PrivateKey.from_private_bytes(
+                bytes.fromhex(VECTORS["ED25519_AD"]["priv"])
+            )
+            derived_pub = sk.public_key().public_bytes(
+                serialization.Encoding.Raw,
+                serialization.PublicFormat.Raw
+            ).hex()
+            self.assertEqual(derived_pub, VECTORS["ED25519_AD"]["pub"])
+
+    def test_ed25519_with_pepper_and_associated_data_exact_output(self):
+        """Validates exact output when both PEPPER and ASSOCIATED_DATA are provided."""
+        valid_input = (
+            "ALGO:ED25519\n"
+            f"PASSPHRASE:{PASSPHRASE_TEXT}\n"
+            f"SALT:{SALT_TEXT}\n"
+            f"PEPPER:{PEPPER_TEXT}\n"
+            f"ASSOCIATED_DATA:{AD_TEXT}\n"
+        )
+        expected_output = (
+            "PRIVATE_KEY:\n"
+            f"{VECTORS['ED25519_PEPPER_AD']['priv']}\n"
+            "PUBLIC_KEY:\n"
+            f"{VECTORS['ED25519_PEPPER_AD']['pub']}\n"
+            "STATUS:SUCCESS\n"
+        )
+
+        code, stdout, stderr = self.run_binary(valid_input)
+        self.assertEqual(code, 0)
+        self.assertEqual(stdout, expected_output)
+        self.assertEqual(stderr, "")
+
+    def test_empty_associated_data_matches_omitted(self):
+        """An empty ASSOCIATED_DATA: line passes ad_len=0, matching omitted behavior."""
+        empty_ad_input = (
+            "ALGO:ED25519\n"
+            f"PASSPHRASE:{PASSPHRASE_TEXT}\n"
+            f"SALT:{SALT_TEXT}\n"
+            "ASSOCIATED_DATA:\n"
+        )
+        code, stdout, stderr = self.run_binary(empty_ad_input)
+        self.assertEqual(code, 0)
+        keys = self.parse_output_keys(stdout)
+        self.assertEqual(keys["private"], VECTORS["ED25519"]["priv"])
+        self.assertEqual(stderr, "")
+        
+    def test_duplicate_fields(self):
+        """Duplicate ALGO, PASSPHRASE, SALT, PEPPER, or ASSOCIATED_DATA fields are rejected."""
+        cases = [
+            ("ALGO:ED25519\nALGO:ED25519\n", "ERROR:Duplicate ALGO field"),
+            ("PASSPHRASE:a\nPASSPHRASE:b\n", "ERROR:Duplicate PASSPHRASE field"),
+            ("SALT:a\nSALT:b\n", "ERROR:Duplicate SALT field"),
+            ("PEPPER:a\nPEPPER:b\n", "ERROR:Duplicate PEPPER field"),
+            ("ASSOCIATED_DATA:a\nASSOCIATED_DATA:b\n", "ERROR:Duplicate ASSOCIATED_DATA field"),
+        ]
+        for snippet, expected_err in cases:
+            with self.subTest(expected_err=expected_err):
+                code, stdout, stderr = self.run_binary(snippet)
+                self.assertEqual(code, 1)
+                self.assertIn(expected_err, stderr)
+                self.assertEqual(stdout, "")
 
 if __name__ == "__main__":
     unittest.main()

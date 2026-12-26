@@ -135,16 +135,19 @@ done:
 dkgen_result dkgen_derive(
     dkgen_algo  algo,
     const uint8_t *passphrase, size_t passphrase_len,
-    const uint8_t *salt,     size_t salt_len,
-    const uint8_t *pepper,   size_t pepper_len,
-    uint8_t       *priv_out, size_t *priv_len,
-    uint8_t       *pub_out,  size_t *pub_len)
+    const uint8_t *salt,       size_t salt_len,
+    const uint8_t *pepper,     size_t pepper_len,
+    const uint8_t *ad,         size_t ad_len,
+    uint8_t       *priv_out,   size_t *priv_len,
+    uint8_t       *pub_out,    size_t *pub_len)
 {
     if (!passphrase || !salt || passphrase_len == 0 || salt_len == 0)
         return DKGEN_ERR_INVALID_ARG;
     if (!pepper && pepper_len > 0)
         return DKGEN_ERR_INVALID_ARG;
-    if (!priv_out || !priv_len)
+    if (!ad && ad_len > 0)
+        return DKGEN_ERR_INVALID_ARG;
+     if (!priv_out || !priv_len)
         return DKGEN_ERR_INVALID_ARG;
 
     if (algo != DKGEN_ALGO_ED25519 && algo != DKGEN_ALGO_P256 &&
@@ -193,7 +196,7 @@ dkgen_result dkgen_derive(
         return DKGEN_ERR_BUFFER_TOO_SMALL;
 
     /* Guard against 32-bit truncation inside OpenSSL's Argon2 provider */
-    if (passphrase_len > UINT32_MAX || salt_len > UINT32_MAX || pepper_len > UINT32_MAX)
+    if (passphrase_len > UINT32_MAX || salt_len > UINT32_MAX || pepper_len > UINT32_MAX || ad_len > UINT32_MAX)
         return DKGEN_ERR_INVALID_ARG;
 
     unsigned char derived_key[DKGEN_MAX_DERIVED_KEY_LEN] = {0};
@@ -210,15 +213,18 @@ dkgen_result dkgen_derive(
     if (!kdf_ctx) return DKGEN_ERR_INTERNAL;
 
     uint32_t lanes = ARGON2_LANES, mem_kb = ARGON2_MEM_KB, iterations = ARGON2_ITERATIONS;
-    /* 7 = passphrase, salt, pepper, lanes, memcost, iter, end-marker.
+   /* 8 = passphrase, salt, pepper, ad, lanes, memcost, iter, end-marker.
      * Update this size if a parameter is added. */
-    OSSL_PARAM params[7];
+    OSSL_PARAM params[8];
     OSSL_PARAM *p = params;
 
     *p++ = OSSL_PARAM_construct_octet_string(OSSL_KDF_PARAM_PASSWORD, (void *)passphrase, passphrase_len);
     *p++ = OSSL_PARAM_construct_octet_string(OSSL_KDF_PARAM_SALT, (void *)salt, salt_len);
     if (pepper != NULL && pepper_len > 0) {
         *p++ = OSSL_PARAM_construct_octet_string(OSSL_KDF_PARAM_SECRET, (void *)pepper, pepper_len);
+    }
+    if (ad != NULL && ad_len > 0) {
+        *p++ = OSSL_PARAM_construct_octet_string(OSSL_KDF_PARAM_ARGON2_AD, (void *)ad, ad_len);
     }
     *p++ = OSSL_PARAM_construct_uint32(OSSL_KDF_PARAM_ARGON2_LANES, &lanes);
     *p++ = OSSL_PARAM_construct_uint32(OSSL_KDF_PARAM_ARGON2_MEMCOST, &mem_kb);
