@@ -90,6 +90,7 @@ int main(void) {
     dkgen_algo algo;
     if (strcmp(algo_str, "ED25519") == 0) algo = DKGEN_ALGO_ED25519;
     else if (strcmp(algo_str, "P-256") == 0) algo = DKGEN_ALGO_P256;
+    else if (strcmp(algo_str, "ARGON2ID_16") == 0) algo = DKGEN_ALGO_ARGON2ID_16;
     else if (strcmp(algo_str, "ARGON2ID_20") == 0) algo = DKGEN_ALGO_ARGON2ID_20;
     else if (strcmp(algo_str, "ARGON2ID_32") == 0) algo = DKGEN_ALGO_ARGON2ID_32;
     else { fail("Unsupported algorithm profile"); goto cleanup; }
@@ -120,7 +121,7 @@ int main(void) {
     payload = BIO_new(BIO_s_mem());
     if (!payload) { fail("Failed to allocate output buffer"); goto cleanup; }
 
-    if (algo == DKGEN_ALGO_ARGON2ID_20 || algo == DKGEN_ALGO_ARGON2ID_32) {
+    if (algo == DKGEN_ALGO_ARGON2ID_16 || algo == DKGEN_ALGO_ARGON2ID_20 || algo == DKGEN_ALGO_ARGON2ID_32) {
         /* Argon2id: emit the derived key material as KEY. */
         if (!bio_write_str(payload, "PRIVATE_KEY:\n") ||
             !bio_write_hex(payload, priv_out, priv_len)) goto cleanup;

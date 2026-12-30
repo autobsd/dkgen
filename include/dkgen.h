@@ -19,9 +19,11 @@ extern "C" {
 typedef enum dkgen_algo {
     DKGEN_ALGO_ED25519     = 0, /* Ed25519 signing key pair                */
     DKGEN_ALGO_P256        = 1, /* NIST P-256 (secp256r1) ECDSA key pair   */
-    DKGEN_ALGO_ARGON2ID_20 = 2, /* Argon2id KDF, 20 byte output            */
-    DKGEN_ALGO_ARGON2ID_32 = 3  /* Argon2id KDF, 32 byte output            */
+    DKGEN_ALGO_ARGON2ID_16 = 2, /* Argon2id KDF, 16 byte output            */
+    DKGEN_ALGO_ARGON2ID_20 = 3, /* Argon2id KDF, 20 byte output            */
+    DKGEN_ALGO_ARGON2ID_32 = 4  /* Argon2id KDF, 32 byte output            */
 } dkgen_algo;
+
 
 /* Result status codes */
 typedef enum dkgen_result {
@@ -40,6 +42,7 @@ const char *dkgen_strerror(dkgen_result res);
 #define DKGEN_ED25519_PUB_LEN      32
 #define DKGEN_P256_PRIV_LEN        32
 #define DKGEN_P256_PUB_LEN         65
+#define DKGEN_ARGON2ID_16_LEN      16
 #define DKGEN_ARGON2ID_20_LEN      20
 #define DKGEN_ARGON2ID_32_LEN      32
 #define DKGEN_MAX_PRIV_LEN         32

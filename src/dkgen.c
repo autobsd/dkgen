@@ -151,7 +151,7 @@ dkgen_result dkgen_derive(
         return DKGEN_ERR_INVALID_ARG;
 
     if (algo != DKGEN_ALGO_ED25519 && algo != DKGEN_ALGO_P256 &&
-        algo != DKGEN_ALGO_ARGON2ID_20 && algo != DKGEN_ALGO_ARGON2ID_32)
+        algo != DKGEN_ALGO_ARGON2ID_16 && algo != DKGEN_ALGO_ARGON2ID_20 && algo != DKGEN_ALGO_ARGON2ID_32)
         return DKGEN_ERR_UNKNOWN_ALGO;
 
     /* Fix 10: pub_out/pub_len are only required for the key-pair
@@ -167,6 +167,10 @@ dkgen_result dkgen_derive(
     size_t req_pub_len = 0;
 
     switch (algo) {
+    case DKGEN_ALGO_ARGON2ID_16:
+        derived_key_len = DKGEN_ARGON2ID_16_LEN;
+        req_priv_len = DKGEN_ARGON2ID_16_LEN;
+        break;
     case DKGEN_ALGO_ARGON2ID_20:
 	derived_key_len = DKGEN_ARGON2ID_20_LEN;
 	req_priv_len = DKGEN_ARGON2ID_20_LEN;
@@ -236,7 +240,7 @@ dkgen_result dkgen_derive(
         goto cleanup;
     }
 
-    if (algo == DKGEN_ALGO_ARGON2ID_20 || algo == DKGEN_ALGO_ARGON2ID_32) {
+    if (algo == DKGEN_ALGO_ARGON2ID_16 ||algo == DKGEN_ALGO_ARGON2ID_20 || algo == DKGEN_ALGO_ARGON2ID_32) {
         if (*priv_len < derived_key_len) { res = DKGEN_ERR_BUFFER_TOO_SMALL; goto cleanup; }
         memcpy(priv_out, derived_key, derived_key_len);
         *priv_len = derived_key_len;

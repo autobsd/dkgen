@@ -22,6 +22,9 @@ AD_TEXT = "associated-data-context"
 # OpenSSL Argon2id (t=3, m=65536 KiB, p=4) + Ed25519 / P-256 reference vectors
 # for PASSPHRASE="correct-horse-battery-staple", SALT="random-salt-value-1234"
 VECTORS = {
+    "ARGON2ID_16": {
+        "priv": "0985167b59859c859c8b53630fc7a690", 
+    },
     "ARGON2ID_20": {
         "priv": "07bc83c680f5c288dbbe224a2c67aa453d94ee17",
     },
@@ -149,6 +152,25 @@ class TestKeyGenerator(unittest.TestCase):
                 serialization.PublicFormat.UncompressedPoint
             ).hex()
             self.assertEqual(derived_pub, VECTORS["P-256"]["pub"])
+
+    def test_argon2id_16_exact_cryptographic_output(self):
+        """Validates exact 16-byte raw output (and absence of PUBLIC_KEY) for ARGON2ID_16."""
+        valid_input = (
+            "ALGO:ARGON2ID_16\n"
+            f"PASSPHRASE:{PASSPHRASE_TEXT}\n"
+            f"SALT:{SALT_TEXT}\n"
+        )
+        expected_output = (
+            "PRIVATE_KEY:\n"
+            f"{VECTORS['ARGON2ID_16']['priv']}\n"
+            "STATUS:SUCCESS\n"
+        )
+
+        code, stdout, stderr = self.run_binary(valid_input)
+        self.assertEqual(code, 0)
+        self.assertNotIn("PUBLIC_KEY:", stdout)
+        self.assertEqual(stdout, expected_output)
+        self.assertEqual(stderr, "")
 
     def test_argon2id_20_exact_cryptographic_output(self):
         """Validates exact 20-byte raw output (and absence of PUBLIC_KEY) for ARGON2ID_20."""
@@ -440,6 +462,7 @@ class TestKeyGenerator(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn(expected_err, stderr)
                 self.assertEqual(stdout, "")
+                
 
 if __name__ == "__main__":
     unittest.main()
