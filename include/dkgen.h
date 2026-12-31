@@ -70,7 +70,7 @@ const char *dkgen_strerror(dkgen_result res);
  *   priv_len    - in: capacity of priv_out in bytes;
  *                 out: number of bytes written
  *   pub_out     - output buffer for the public key.  For the Argon2id
- *                 selectors (DKGEN_ALGO_ARGON2ID_20 / _32) no public key
+ *                 selectors (DKGEN_ALGO_ARGON2ID_16 / _20 / _32) no public key
  *                 is produced: pub_out is not written; if pub_len is non-NULL,
  *                 pub_len is set to 0.  pub_out may be NULL and
  *                 pub_len may be NULL for these selectors only.
@@ -80,6 +80,7 @@ const char *dkgen_strerror(dkgen_result res);
  * Per-algorithm output sizes (required capacity / bytes written):
  *   DKGEN_ALGO_ED25519     priv=32, pub=32
  *   DKGEN_ALGO_P256        priv=32, pub=65
+ *   DKGEN_ALGO_ARGON2ID_16 priv=16, pub unused (0)
  *   DKGEN_ALGO_ARGON2ID_20 priv=20, pub unused (0)
  *   DKGEN_ALGO_ARGON2ID_32 priv=32, pub unused (0)
  *
